@@ -1,0 +1,278 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLACK AI | MAX COMMAND CENTER</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050607;color:#eee;font-family:Arial,sans-serif}
+header{padding:20px;background:#090c10;border-bottom:1px solid #252a30}
+.logo{font-size:25px;font-weight:900;letter-spacing:3px;color:#d4b15c}
+.sub{font-size:10px;color:#777;letter-spacing:2px;margin-top:5px}
+main{padding:14px;max-width:1000px;margin:auto}
+.card{background:#0c1015;border:1px solid #202832;border-radius:12px;padding:15px;margin-bottom:13px}
+h3{font-size:13px;color:#b9a16b;letter-spacing:1px}
+.row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.value{font-size:23px;font-weight:bold}
+.small{font-size:11px;color:#888}
+select,button{background:#111820;color:white;border:1px solid #343d48;border-radius:7px;padding:12px}
+button{cursor:pointer;font-weight:bold}
+.scan{background:#b99b51;color:#090909;border:0;width:100%;font-size:15px;padding:16px}
+canvas{width:100%;height:220px;background:#080c11;border-radius:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.signal{font-size:25px;font-weight:bold;color:#d5b15b}
+.green{color:#39d98a}.red{color:#ff5d69}
+input{background:#101820;color:white;border:1px solid #343d48;padding:10px;border-radius:7px;width:100%}
+footer{text-align:center;color:#555;font-size:10px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">BLACK AI</div>
+ <div class="sub">MAXIMUM MARKET INTELLIGENCE</div>
+</header>
+
+<main>
+
+<div class="card">
+ <div class="row">
+  <div>
+   <div class="small">SYSTEM STATUS</div>
+   <div class="value green" id="status">READY</div>
+  </div>
+  <div>
+   <div class="small">MARKET DATA</div>
+   <div class="value" id="connection">WAITING</div>
+  </div>
+ </div>
+</div>
+
+<div class="card">
+ <h3>DEMO TRADING ACCOUNT</h3>
+ <div class="small">VIRTUAL BALANCE</div>
+ <div class="value" id="balance">$10,000.00</div>
+ <div class="row" style="margin-top:15px">
+  <button onclick="resetDemo()">RESET DEMO</button>
+  <span class="small">Practice only · No real funds</span>
+ </div>
+</div>
+
+<div class="card">
+ <h3>MARKET SELECTION</h3>
+ <div class="grid">
+  <div>
+   <label class="small">ASSET</label>
+   <select id="asset" style="width:100%">
+    <option>XAU/USD</option>
+    <option>EUR/USD</option>
+    <option>GBP/USD</option>
+    <option>USD/JPY</option>
+    <option>BTC/USD</option>
+    <option>ETH/USD</option>
+    <option>SOL/USD</option>
+    <option>AAPL</option>
+    <option>TSLA</option>
+   </select>
+  </div>
+  <div>
+   <label class="small">TIMEFRAME</label>
+   <select id="timeframe" style="width:100%">
+    <option>15min</option>
+    <option>1h</option>
+    <option>4h</option>
+   </select>
+  </div>
+ </div>
+</div>
+
+<div class="card">
+ <h3>LIVE MARKET CHART</h3>
+ <canvas id="chart"></canvas>
+ <div class="row">
+  <span class="small" id="price">Price: Waiting for data</span>
+  <span class="small" id="chartStatus">No data yet</span>
+ </div>
+</div>
+
+<div class="card">
+ <h3>MAX AI ANALYSIS ENGINE</h3>
+ <div class="grid">
+  <div><div class="small">RSI (14)</div><div class="value" id="rsi">--</div></div>
+  <div><div class="small">EMA TREND</div><div class="value" id="ema">--</div></div>
+  <div><div class="small">MACD</div><div class="value" id="macd">--</div></div>
+  <div><div class="small">VOLATILITY</div><div class="value" id="atr">--</div></div>
+ </div>
+</div>
+
+<div class="card">
+ <h3>AI SIGNAL CENTER</h3>
+ <div class="signal" id="direction">WAITING</div>
+ <p class="small" id="reason">Run a scan to request market analysis.</p>
+ <div class="row">
+  <div><div class="small">CONFIDENCE</div><div class="value" id="confidence">--</div></div>
+  <div><div class="small">ENTRY PRICE</div><div class="value" id="entry">--</div></div>
+ </div>
+ <p class="small" id="updated">No scan performed.</p>
+</div>
+
+<button class="scan" id="scanButton" onclick="scanMarket()">SCAN MARKET WITH MAX AI</button>
+
+<div class="card">
+ <h3>DEMO PRACTICE</h3>
+ <div class="grid">
+  <button onclick="demoTrade('BUY')">DEMO BUY</button>
+  <button onclick="demoTrade('SELL')">DEMO SELL</button>
+ </div>
+ <p class="small">Demo trades are simulations, not real orders.</p>
+ <div id="demoMessage" class="small"></div>
+</div>
+
+<div class="card">
+ <h3>MARKET INTELLIGENCE</h3>
+ <div class="small" id="intelligence">
+ AI modules will display their analysis when the backend is connected.
+ </div>
+</div>
+
+</main>
+
+<footer>
+ BLACK AI MAX COMMAND CENTER<br>
+ Educational market analysis · Signals are not guaranteed.
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let balance = 10000;
+let lastSignal = null;
+let lastPrice = null;
+
+function resetDemo(){
+ balance=10000;
+ $('balance').textContent='$'+balance.toFixed(2);
+ $('demoMessage').textContent='Demo account reset.';
+}
+
+function drawChart(prices){
+ const canvas=$('chart');
+ const ctx=canvas.getContext('2d');
+ const w=canvas.width=canvas.clientWidth*devicePixelRatio;
+ const h=canvas.height=220*devicePixelRatio;
+ ctx.clearRect(0,0,w,h);
+
+ if(!prices || prices.length<2) return;
+
+ const min=Math.min(...prices);
+ const max=Math.max(...prices);
+ const range=max-min || 1;
+
+ ctx.beginPath();
+ ctx.lineWidth=2*devicePixelRatio;
+ ctx.strokeStyle='#d2ae57';
+
+ prices.forEach((p,i)=>{
+  const x=i/(prices.length-1)*w;
+  const y=h-(p-min)/range*(h-30*devicePixelRatio)-15*devicePixelRatio;
+  if(i===0)ctx.moveTo(x,y);
+  else ctx.lineTo(x,y);
+ });
+ ctx.stroke();
+}
+
+async function scanMarket(){
+ const btn=$('scanButton');
+ btn.disabled=true;
+ btn.textContent='ANALYZING MARKET...';
+ $('status').textContent='SCANNING';
+ $('direction').textContent='ANALYZING';
+
+ try{
+  const asset=$('asset').value;
+  const timeframe=$('timeframe').value;
+
+  const response=await fetch('/.netlify/functions/scan',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({asset,timeframe})
+  });
+
+  if(!response.ok) throw new Error('Backend error: '+response.status);
+
+  const data=await response.json();
+
+  if(!data || data.error) throw new Error(data?.error || 'Invalid response');
+
+  $('connection').textContent='CONNECTED';
+  $('status').textContent='ANALYSIS READY';
+
+  const signal=data.signal || {};
+  const indicators=data.indicators || {};
+
+  $('direction').textContent=signal.direction || 'WAIT';
+  $('direction').className='signal '+(
+   signal.direction==='BUY'?'green':
+   signal.direction==='SELL'?'red':''
+  );
+
+  $('reason').textContent=signal.reason || 'Insufficient confirmation.';
+  $('confidence').textContent=
+   signal.confidence!=null?signal.confidence+'%':'--';
+
+  $('entry').textContent=
+   data.price!=null?data.price:'--';
+
+  $('price').textContent='Price: '+(data.price ?? '--');
+
+  $('rsi').textContent=indicators.rsi ?? '--';
+  $('ema').textContent=indicators.emaTrend ?? '--';
+  $('macd').textContent=indicators.macd ?? '--';
+  $('atr').textContent=indicators.atr ?? '--';
+
+  $('intelligence').textContent=
+   data.analysis || 'Analysis completed.';
+
+  $('updated').textContent='Updated: '+new Date().toLocaleTimeString();
+
+  if(Array.isArray(data.prices)){
+   drawChart(data.prices);
+  }
+
+  lastPrice=Number(data.price) || null;
+  lastSignal=signal;
+
+ }catch(error){
+  $('status').textContent='ERROR';
+  $('connection').textContent='OFFLINE';
+  $('direction').textContent='NO SIGNAL';
+  $('reason').textContent=error.message;
+ }finally{
+  btn.disabled=false;
+  btn.textContent='SCAN MARKET WITH MAX AI';
+ }
+}
+
+function demoTrade(side){
+ if(!lastPrice || !lastSignal ||
+ !['BUY','SELL'].includes(lastSignal.direction)){
+  $('demoMessage').textContent='Scan the market first. No confirmed demo signal.';
+  return;
+ }
+
+ if(lastSignal.direction!==side){
+  $('demoMessage').textContent='Demo direction does not match the latest signal.';
+  return;
+ }
+
+ $('demoMessage').textContent=
+ 'Demo '+side+' simulation recorded at '+lastPrice+
+ '. No real order was placed.';
+}
+
+</script>
+</body>
+  </html>
+  
